@@ -1,6 +1,7 @@
 import os
 import asyncio
-import edge_tts
+#import edge_tts
+from gtts import gTTS  # gTTS 추가
 from playwright.async_api import async_playwright
 from moviepy.editor import VideoFileClip, AudioFileClip
 
@@ -24,12 +25,10 @@ def generate_rule_based_script(product_name, price, rating, hook_keyword):
 # =====================================================================
 # 2. 무료 edge-tts 음성 생성 (Microsoft Edge AI 음성)
 # =====================================================================
-async def generate_tts(text: str, output_audio: str = "narration.mp3"):
-    print("[1/3] 무료 AI 음성(TTS) 생성 중...")
-    # ko-KR-SunHiNeural: 자연스러운 여성 음성
-    # ko-KR-InJoonNeural: 남성 음성
-    communicate = edge_tts.Communicate(text, "ko-KR-SunHiNeural")
-    await communicate.save(output_audio)
+def generate_tts(text: str, output_audio: str = "narration.mp3"):
+    print("[1/3] 무료 AI 음성(gTTS) 생성 중...")
+    tts = gTTS(text=text, lang='ko')
+    tts.save(output_audio)
     print(f"  └─ 음성 저장 완료: {output_audio}")
     return output_audio
 
@@ -123,7 +122,7 @@ async def main():
     )
 
     # 2. 무료 TTS 오디오 생성
-    audio_file = await generate_tts(script["speech"])
+    audio_file = generate_tts(script["speech"])
 
     # 3. HTML 렌더링 & MP4 비디오 저장
     data_for_html = {
