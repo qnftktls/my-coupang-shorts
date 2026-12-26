@@ -41,7 +41,7 @@ jobs:
       - name: Install Python Dependencies & Playwright
         run: |
           pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
+          playwright install chromium
 
       # 5. 쇼핑 숏츠 자동 렌더링 실행
       - name: Run Shorts Generator
