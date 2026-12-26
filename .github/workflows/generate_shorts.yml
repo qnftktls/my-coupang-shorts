@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       coupang_url:
-        description: '쿠팡 파트너스 단축 링크 (https://link.coupang.com/a/...)'
+        description: '쿠팡 파트너스 단축 링크'
         required: true
         default: 'https://link.coupang.com/a/jNaA6hSv3k'
       product_name:
@@ -15,10 +15,10 @@ on:
         description: '상품 가격'
         required: true
         default: '17,300원'
-      product_image_url:
-        description: '상품 이미지 웹 URL (이미지 주소 복사하여 입력)'
+      product_image_urls:
+        description: '상품 이미지 URL (여러 장은 쉼표 , 로 구분)'
         required: false
-        default: '[suspicious link removed]'
+        default: ''
 
 jobs:
   build-shorts:
@@ -49,7 +49,7 @@ jobs:
             --url "${{ github.event.inputs.coupang_url }}" \
             --name "${{ github.event.inputs.product_name }}" \
             --price "${{ github.event.inputs.product_price }}" \
-            --image_url "${{ github.event.inputs.product_image_url }}"
+            --image_urls "${{ github.event.inputs.product_image_urls }}"
 
       - name: Upload Shorts Video Artifact
         uses: actions/upload-artifact@v4
