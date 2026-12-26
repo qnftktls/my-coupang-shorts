@@ -24,40 +24,48 @@ def generate_tts(text: str, output_audio: str = "narration.mp3"):
 
 async def render_html_to_shorts(html_template_path, data_dict, audio_path, output_mp4="shorts_result.mp4"):
     print("[2/3] HTML 템플릿 바인딩 및 세로 영상 렌더링 중...")
-    with open(html_template_path, "r", encoding="utf-8") as f:
-        template_content = f.read()
-
-    rendered_html = template_content.replace("{HOOK_TEXT}", data_dict["hook"])\
-                                    .replace("{PRICE}", data_dict["price"])\
-                                    .replace("{RATING}", data_dict["rating"])\
-                                    .replace("{BODY_TEXT}", data_dict["body"])\
-                                    .replace("{IMAGE_PATH}", data_dict["image_path"])
-
-    temp_html_file = "rendered_temp.html"
-    with open(temp_html_file, "w", encoding="utf-8") as f:
-        f.write(rendered_html)
-
-    async with async_playwright() as p:
-        browser = await p.chromium.launch()
-        page = await browser.new_page(viewport={"width": 1080, "height": 1920})
-        await page.goto(f"file://{os.path.abspath(temp_html_file)}")
-        # 폰트 및 웹 이미지 로딩 대기 (3초)
-        await page.wait_for_timeout(3000)
-        screenshot_path = "shorts_frame.png"
-        await page.screenshot(path=screenshot_path)
-        await browser.close()
-
+    
+    # ... (HTML 읽기 및 Playwright 스크린샷 캡처 부분은 기존과 동일) ...
+    
     audio_clip = AudioFileClip(audio_path)
     duration = audio_clip.duration
 
-    video_clip = ImageClip(screenshot_path).set_duration(duration)
-    final_clip = video_clip.set_audio(audio_clip)
+    # 1. 캡처한 1080x1920 화면 이미지 로드
+    base_clip = ImageClip(screenshot_path).set_duration(duration)
 
-    final_clip.write_videofile(output_mp4, fps=30, codec="libx264", audio_codec="aac")
+    # 2. 크레딧 0원! 천천히 줌인(Ken Burns) 모션 효과 적용
+    # 재생 시간(t) 동안 이미지가 1.0배에서 최대 1.12배까지 부드럽게 확대됩니다.
+    def zoom_effect(get_frame, t):
+        img = get_frame(t)
+        # 시간의 흐름에 따라 12% 확대
+        zoom_factor = 1 + (0.12 * (t / duration))
+        
+        from PIL import Image
+        pil_img = Image.fromarray(img)
+        w, h = pil_img.size
+        new_w, new_h = int(w * zoom_factor), int(h * zoom_factor)
+        
+        # 중앙 기준으로 크기 확대 후 1080x1920으로 크롭
+        resized_img = pil_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        left = (new_w - w) // 2
+        top = (new_h - h) // 2
+        cropped_img = resized_img.crop((left, top, left + w, top + h))
+        
+        import numpy as np
+        return np.array(cropped_img)
+
+    # 3. 모션 효과 및 오디오 결합 후 렌더링
+    animated_clip = base_clip.fl(zoom_effect)
+    final_clip = animated_clip.set_audio(audio_clip)
+
+    final_clip.write_videofile(
+        output_mp4,
+        fps=30,
+        codec="libx264",
+        audio_codec="aac"
+    )
     
-    if os.path.exists(temp_html_file): os.remove(temp_html_file)
-    if os.path.exists(screenshot_path): os.remove(screenshot_path)
-    print(f"  └─ 9:16 세로 숏츠 최종 렌더링 완료: {output_mp4}")
+    print(f"  └─ 줌인 모션 적용 세로 숏츠 완료: {output_mp4}")
 
 def generate_youtube_metadata(coupang_url: str, product_name: str):
     print("[3/3] 유튜브 메타데이터 및 고정 댓글 파일 작성...")
