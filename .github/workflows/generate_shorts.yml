@@ -6,52 +6,51 @@ on:
       coupang_url:
         description: '쿠팡 파트너스 단축 링크 (https://link.coupang.com/a/...)'
         required: true
-        default: 'https://link.coupang.com/a/sample'
+        default: 'https://link.coupang.com/a/jNaA6hSv3k'
       product_name:
-        description: '상품명 (예: 알밤 충전식 손난로)'
+        description: '상품명'
         required: true
-        default: '알밤 충전식 손난로'
+        default: '엠비코 국내산 다용도 팬트리 정리함'
       product_price:
-        description: '상품 가격 (예: 25,900원)'
+        description: '상품 가격'
         required: true
-        default: '25,900원'
+        default: '17,300원'
+      product_image_url:
+        description: '상품 이미지 웹 URL (이미지 주소 복사하여 입력)'
+        required: false
+        default: '[suspicious link removed]'
 
 jobs:
   build-shorts:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. GitHub 코드 가져오기
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. 파이썬 3.10 환경 설정
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
 
-      # 3. 필수 시스템 패키지 및 FFmpeg 설치
-      - name: Install System Dependencies & FFmpeg
+      - name: Install System Dependencies & Korean Fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-nanum fonts-noto-cjk
 
-      # 4. 파이썬 라이브러리 및 Playwright 브라우저 설치
       - name: Install Python Dependencies & Playwright
         run: |
           pip install -r requirements.txt
           playwright install chromium
 
-      # 5. 쇼핑 숏츠 자동 렌더링 실행
       - name: Run Shorts Generator
         run: |
           python render_shorts.py \
             --url "${{ github.event.inputs.coupang_url }}" \
             --name "${{ github.event.inputs.product_name }}" \
-            --price "${{ github.event.inputs.product_price }}"
+            --price "${{ github.event.inputs.product_price }}" \
+            --image_url "${{ github.event.inputs.product_image_url }}"
 
-      # 6. 완성된 MP4 영상 및 메타데이터를 저장소 아티팩트로 다운로드 제공
       - name: Upload Shorts Video Artifact
         uses: actions/upload-artifact@v4
         with:
